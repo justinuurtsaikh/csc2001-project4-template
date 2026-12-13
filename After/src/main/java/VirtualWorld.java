@@ -68,14 +68,31 @@ public final class VirtualWorld extends PApplet {
     // Be sure to refactor this method as appropriate
     public void mousePressed() {
         Point pressed = mouseToPoint();
-        System.out.println("CLICK! " + pressed.x + ", " + pressed.y);
-
-        Optional<Entity> entityOptional = world.getOccupant(pressed);
-        if (entityOptional.isPresent()) {
-            Entity entity = entityOptional.get();
-            System.out.println(entity.getId() + ": " + entity.getClass());
+        Background bed = new Background("bed", imageStore.getImageList("bed"));
+        for(int dx = -1 ;dx <=1  ;dx++)
+        {
+            for(int dy = -1; dy <=1;dy++)
+            {
+                Point p= new Point(pressed.x +dx, pressed.y+dy);
+                if(world.withinBounds(p))
+                {
+                    world.setBackgroundCell(p, bed);
+                }
+            }
         }
+        if(world.isOccupied(pressed))
+        {
+            world.removeEntity(scheduler, world.getOccupant(pressed).get());
+        }
+        Bed hairball = new Bed("bed" + System.currentTimeMillis(),pressed,imageStore.getImageList("bed"));
+        String key = "bed";
+        List<PImage> imgs = imageStore.getImageList(key);
 
+        for (PImage img : imgs) {
+            img.resize(VirtualWorld.TILE_WIDTH, VirtualWorld.TILE_HEIGHT);
+        }
+        world.addEntity(hairball);
+        hairball.scheduleActions(scheduler,world,imageStore);
     }
 
     public void scheduleActions(WorldModel world, EventScheduler scheduler, ImageStore imageStore) {

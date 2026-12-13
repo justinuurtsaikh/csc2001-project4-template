@@ -2,6 +2,7 @@ import processing.core.PApplet;
 import processing.core.PImage;
 
 import java.util.*;
+import java.util.concurrent.ScheduledFuture;
 
 /**
  * Represents the 2D World in which this simulation is running.
@@ -28,7 +29,6 @@ public final class WorldModel {
     public WorldModel() {
 
     }
-
     public int getRows() {
         return this.numRows;
     }

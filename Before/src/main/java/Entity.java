@@ -2,6 +2,8 @@ import java.util.*;
 
 import processing.core.PImage;
 
+import javax.crypto.EncryptedPrivateKeyInfo;
+
 /**
  * An entity that exists in the world. See EntityKind for the
  * different kinds of entities that exist.
@@ -138,6 +140,12 @@ public class Entity {
         return this.images.get(this.imageIndex % this.images.size());
     }
 
+    public static Entity createBed(String id,Point pos, List<PImage> images){
+        return new Entity(EntityKind.BED, id,pos, images, 0, 0, 2, 0.2,0,0);
+    }
+    public static Entity createCat(String id,Point pos,double actionPeriod, double animationPeriod, List<PImage> images){
+        return new Entity(EntityKind.CAT, id,pos, images, 0, 0, 2, 0.2,0,0);
+    }
     public Point nextPositionDude(WorldModel world, Point destPos) {
         int horiz = Integer.signum(destPos.x - this.position.x);
         Point newPos = new Point(this.position.x + horiz, this.position.y);
@@ -318,6 +326,14 @@ public class Entity {
                 scheduler.scheduleEvent(this, Action.createActivityAction(this, world, imageStore), this.actionPeriod);
                 scheduler.scheduleEvent(this, Action.createAnimationAction(this, 0), getAnimationPeriod());
                 break;
+            case BED:
+                scheduler.scheduleEvent(this, Action.createActivityAction(this, world, imageStore), this.actionPeriod);
+                scheduler.scheduleEvent(this, Action.createAnimationAction(this, 0), getAnimationPeriod());
+                break;
+            case CAT:
+                scheduler.scheduleEvent(this, Action.createActivityAction(this, world, imageStore), this.actionPeriod);
+                scheduler.scheduleEvent(this, Action.createAnimationAction(this, 0), getAnimationPeriod());
+                break;
 
             default:
         }
@@ -332,6 +348,43 @@ public class Entity {
             scheduler.scheduleEvent(this, Action.createActivityAction(this, world, imageStore), this.actionPeriod);
         }
     }
+    public void executeBedActivity(WorldModel world, ImageStore imageStore, EventScheduler scheduler){
+        Point pos = getPosition();
+        world.removeEntity(scheduler,this);
+        Entity cat = Entity.createCat(("cat2"+System.currentTimeMillis()), pos, 0.5,0.5,imageStore.getImageList("cat2"));
+        String key = "cat2";
+        List<PImage> imgs = imageStore.getImageList(key);
+
+        for (PImage img : imgs) {
+            img.resize(VirtualWorld.TILE_WIDTH, VirtualWorld.TILE_HEIGHT);
+        }
+        world.addEntity(cat);
+        cat.scheduleActions(scheduler,world,imageStore);
+    }
+    public void executeCatActivity(WorldModel world, ImageStore imageStore, EventScheduler scheduler){
+        Background poop = new Background("poop2", imageStore.getImageList("poop2"));
+        String key = "poop2";
+        List<PImage> imgs = imageStore.getImageList(key);
+
+        for (PImage img : imgs) {
+            img.resize(VirtualWorld.TILE_WIDTH, VirtualWorld.TILE_HEIGHT);
+        }
+        world.setBackgroundCell(getPosition(), poop);
+        Point next = nextPositionCat();
+        if(world.withinBounds(next) && !world.isOccupied(next))
+        {
+            world.moveEntity(scheduler,this,next);
+        }
+        scheduler.scheduleEvent(this, Action.createActivityAction(this,world,imageStore), this.actionPeriod);
+    }
+    public Point nextPositionCat(){
+        Random rand = new Random();
+        int dx = rand.nextInt(3)-1;
+        int dy = rand.nextInt(3)-1;
+        Point next= new Point(getPosition().x+dx,getPosition().y +dy);
+        return next;
+    }
+
 
     public void executeDudeNotFullActivity(WorldModel world, ImageStore imageStore, EventScheduler scheduler) {
         Optional<Entity> target = world.findNearest(this.position, new ArrayList<>(Arrays.asList(EntityKind.TREE, EntityKind.SAPLING)));
@@ -376,7 +429,7 @@ public class Entity {
 
     public double getAnimationPeriod() {
         return switch (this.kind) {
-            case DUDE_FULL, DUDE_NOT_FULL, OBSTACLE, FAIRY, SAPLING, TREE -> this.animationPeriod;
+            case DUDE_FULL, DUDE_NOT_FULL, OBSTACLE, FAIRY, SAPLING, TREE,CAT,BED -> this.animationPeriod;
             default ->
                     throw new UnsupportedOperationException(String.format("getAnimationPeriod not supported for %s", this.kind));
         };

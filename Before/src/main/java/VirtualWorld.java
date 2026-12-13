@@ -61,15 +61,32 @@ public final class VirtualWorld extends PApplet {
     public void mousePressed() {
         Point pressed = mouseToPoint();
         System.out.println("CLICK! " + pressed.x + ", " + pressed.y);
+        Background bed = new Background("bed2", imageStore.getImageList("bed2"));
+        for(int dx = -1 ;dx <=1;dx++)
+        {
+            for(int dy = -1; dy <=1;dy++)
+            {
+                Point p= new Point(pressed.x +dx, pressed.y+dy);
+                if(world.withinBounds(p))
+                {
+                    world.setBackgroundCell(p, bed);
+                }
+            }
+        }
+        String key = "bed2";
+        List<PImage> imgs = imageStore.getImageList(key);
 
-        Optional<Entity> entityOptional = world.getOccupant(pressed);
-        if (entityOptional.isPresent()) {
-            Entity entity = entityOptional.get();
-            System.out.println(entity.getId() + ": " + entity.getKind() + " : " + entity.getHealth());
+        for (PImage img : imgs) {
+            img.resize(VirtualWorld.TILE_WIDTH, VirtualWorld.TILE_HEIGHT);
+        }
+        if (world.isOccupied(pressed)) {
+            world.removeEntity(scheduler, world.getOccupant(pressed).get());
         }
 
+        Entity bedEntity = Entity.createBed("bed2" + System.currentTimeMillis(), pressed, imageStore.getImageList("bed2"));
+        world.addEntity(bedEntity);
+        bedEntity.scheduleActions(scheduler, world, imageStore);
     }
-
     public void scheduleActions(WorldModel world, EventScheduler scheduler, ImageStore imageStore) {
         for (Entity entity : world.getEntities()) {
             entity.scheduleActions(scheduler, world, imageStore);
